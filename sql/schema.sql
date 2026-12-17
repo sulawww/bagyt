@@ -64,7 +64,10 @@ create policy "change application status" on applications for update to anon usi
 create policy "remove applications" on applications for delete to anon using (true);
 
 -- Table rights for the anon role (needed in addition to the policies).
+-- Supabase gives anon ALL rights on new tables by default, so first take them back,
+-- then give only what the website needs.
 -- Colleges cannot be deleted from the website; applications can only change their status.
+revoke all on colleges, students, applications from anon;
 grant select, insert, update on colleges to anon;
 grant select, insert, update, delete on students to anon;
 grant select, insert, delete on applications to anon;
