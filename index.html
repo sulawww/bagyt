@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bagyt - find colleges that fit you</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f4c5c'/%3E%3Cpath d='M16 5l5 13-5-3-5 3z' fill='%23e09f3e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" fill="currentColor"/>
+        <path d="M16 5l5 13-5-3-5 3z" fill="#e09f3e"/>
+        <path d="M16 27l-3-8 3 2 3-2z" fill="#f7f5f0" opacity=".8"/>
+      </svg>
+      <div>
+        <strong>Bagyt</strong>
+        <span>Find colleges that fit you</span>
+      </div>
+    </div>
+    <label class="current">
+      <span>Student</span>
+      <select id="currentStudent" aria-label="Current student"></select>
+    </label>
+  </header>
+
+  <nav class="tabs" aria-label="Pages">
+    <button type="button" class="tab" data-view="profile">Profile</button>
+    <button type="button" class="tab" data-view="matches">Matches</button>
+    <button type="button" class="tab" data-view="list">My list</button>
+    <button type="button" class="tab" data-view="colleges">Colleges</button>
+    <button type="button" class="tab" data-view="summary">Summary</button>
+  </nav>
+
+  <main>
+    <div id="globalStatus" class="banner" role="status" hidden></div>
+
+    <!-- PROFILE: add / edit / delete a student -->
+    <section id="view-profile" class="view" hidden>
+      <div class="two-col">
+        <div class="card">
+          <h1 id="profileTitle">New student</h1>
+          <form id="studentForm" novalidate>
+            <div class="field">
+              <label for="s-name">Full name</label>
+              <input id="s-name" name="name" type="text" maxlength="60" autocomplete="off">
+              <p class="error" data-for="name"></p>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="s-gpa">GPA (0-4)</label>
+                <input id="s-gpa" name="gpa" type="number" step="0.01" min="0" max="4" inputmode="decimal">
+                <p class="error" data-for="gpa"></p>
+              </div>
+              <div class="field">
+                <label for="s-sat">SAT (optional)</label>
+                <input id="s-sat" name="sat" type="number" step="10" min="400" max="1600" inputmode="numeric">
+                <p class="error" data-for="sat"></p>
+              </div>
+              <div class="field">
+                <label for="s-ielts">IELTS (optional)</label>
+                <input id="s-ielts" name="ielts" type="number" step="0.5" min="0" max="9" inputmode="decimal">
+                <p class="error" data-for="ielts"></p>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="s-activities">Extracurricular activities</label>
+                <input id="s-activities" name="activities" type="number" step="1" min="0" max="20" inputmode="numeric" placeholder="Clubs, sports, volunteering...">
+                <p class="error" data-for="activities"></p>
+              </div>
+              <div class="field check">
+                <input id="s-leadership" name="leadership" type="checkbox">
+                <label for="s-leadership">I had a leadership role (captain, president, founder)</label>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="s-major">Intended major</label>
+                <select id="s-major" name="major"></select>
+                <p class="error" data-for="major"></p>
+              </div>
+              <div class="field">
+                <label for="s-country">Preferred country</label>
+                <select id="s-country" name="country"></select>
+                <p class="error" data-for="country"></p>
+              </div>
+              <div class="field">
+                <label for="s-budget">Budget, USD per year</label>
+                <input id="s-budget" name="budget_usd" type="number" step="500" min="0" max="200000" inputmode="numeric">
+                <p class="error" data-for="budget_usd"></p>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn primary" id="saveStudent">Save profile</button>
+              <button type="button" class="btn" id="newStudent">New student</button>
+              <button type="button" class="btn danger" id="deleteStudent" hidden>Delete student</button>
+            </div>
+            <p id="profileMsg" class="msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <aside class="card soft">
+          <h2>How matching works</h2>
+          <ol class="howto">
+            <li><b>Fit score 0-100.</b> 50 means you look like a typical admitted student.</li>
+            <li><b>GPA:</b> each 0.1 above the college average adds 6 points.</li>
+            <li><b>SAT:</b> at the college's 25th percentile -20, at the 75th +20.</li>
+            <li><b>Activities:</b> +1 each (up to 10), leadership +5.</li>
+            <li><b>Reach</b> under 40, <b>Target</b> 40-69, <b>Safety</b> 70+.</li>
+            <li>Colleges that accept under 15% are always Reach; under 30% are never Safety.</li>
+            <li>If your IELTS is below the minimum, a Safety becomes Target.</li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MATCHES: calculated recommendations -->
+    <section id="view-matches" class="view" hidden>
+      <div class="toolbar">
+        <h1>Your matches</h1>
+        <label class="inline-check"><input type="checkbox" id="withinBudget" checked> Only within my budget</label>
+      </div>
+      <p id="matchesInfo" class="muted"></p>
+      <div id="suggested"></div>
+      <div id="matchGroups" class="groups"></div>
+    </section>
+
+    <!-- MY LIST: applications with status -->
+    <section id="view-list" class="view" hidden>
+      <h1>My application list</h1>
+      <div id="listAdvice"></div>
+      <div id="listArea"></div>
+      <p id="listMsg" class="msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- COLLEGES: search, add, edit -->
+    <section id="view-colleges" class="view" hidden>
+      <div class="toolbar">
+        <h1>Colleges</h1>
+        <button type="button" class="btn primary" id="toggleCollegeForm">Add a college</button>
+      </div>
+
+      <form id="collegeForm" class="card" novalidate hidden>
+        <h2 id="collegeFormTitle">Add a college</h2>
+        <div class="grid-3">
+          <div class="field">
+            <label for="c-name">College name</label>
+            <input id="c-name" name="name" type="text" maxlength="80">
+            <p class="error" data-for="name"></p>
+          </div>
+          <div class="field">
+            <label for="c-country">Country</label>
+            <select id="c-country" name="country"></select>
+            <p class="error" data-for="country"></p>
+          </div>
+          <div class="field">
+            <label for="c-city">City</label>
+            <input id="c-city" name="city" type="text" maxlength="60">
+            <p class="error" data-for="city"></p>
+          </div>
+        </div>
+        <fieldset class="field">
+          <legend>Majors taught</legend>
+          <div id="c-majors" class="chips"></div>
+          <p class="error" data-for="majors"></p>
+        </fieldset>
+        <div class="grid-3">
+          <div class="field">
+            <label for="c-gpa">Average GPA of admitted</label>
+            <input id="c-gpa" name="avg_gpa" type="number" step="0.01" min="0" max="4" inputmode="decimal">
+            <p class="error" data-for="avg_gpa"></p>
+          </div>
+          <div class="field">
+            <label for="c-sat25">SAT 25th percentile</label>
+            <input id="c-sat25" name="sat_25" type="number" step="10" min="400" max="1600" inputmode="numeric">
+            <p class="error" data-for="sat_25"></p>
+          </div>
+          <div class="field">
+            <label for="c-sat75">SAT 75th percentile</label>
+            <input id="c-sat75" name="sat_75" type="number" step="10" min="400" max="1600" inputmode="numeric">
+            <p class="error" data-for="sat_75"></p>
+          </div>
+          <div class="field">
+            <label for="c-ielts">Minimum IELTS (optional)</label>
+            <input id="c-ielts" name="ielts_min" type="number" step="0.5" min="0" max="9" inputmode="decimal">
+            <p class="error" data-for="ielts_min"></p>
+          </div>
+          <div class="field">
+            <label for="c-rate">Acceptance rate, %</label>
+            <input id="c-rate" name="acceptance_rate" type="number" step="0.1" min="0" max="100" inputmode="decimal">
+            <p class="error" data-for="acceptance_rate"></p>
+          </div>
+          <div class="field">
+            <label for="c-tuition">Tuition, USD per year</label>
+            <input id="c-tuition" name="tuition_usd" type="number" step="500" min="0" max="200000" inputmode="numeric">
+            <p class="error" data-for="tuition_usd"></p>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn primary" id="saveCollege">Save college</button>
+          <button type="button" class="btn" id="cancelCollege">Cancel</button>
+        </div>
+        <p id="collegeMsg" class="msg" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="filters">
+        <label class="field">
+          <span>Search</span>
+          <input id="collegeSearch" type="search" placeholder="Name or city">
+        </label>
+        <label class="field">
+          <span>Country</span>
+          <select id="collegeCountry"></select>
+        </label>
+        <label class="field">
+          <span>Major</span>
+          <select id="collegeMajor"></select>
+        </label>
+      </div>
+      <p id="collegeCount" class="muted"></p>
+      <div id="collegeList" class="college-grid"></div>
+    </section>
+
+    <!-- SUMMARY: numbers for the school counselor -->
+    <section id="view-summary" class="view" hidden>
+      <h1>Summary for the counselor</h1>
+      <p class="muted">All students together. Use it to decide who needs help first.</p>
+      <div id="kpis" class="kpis"></div>
+      <div class="two-col">
+        <div class="card"><h2>Applications by status</h2><div id="chartStatus"></div></div>
+        <div class="card"><h2>Reach / Target / Safety</h2><div id="chartCategory"></div></div>
+        <div class="card"><h2>Most chosen colleges</h2><div id="chartColleges"></div></div>
+        <div class="card"><h2>Popular majors</h2><div id="chartMajors"></div></div>
+      </div>
+      <div class="card attention">
+        <h2>Needs attention</h2>
+        <div id="attention"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Bagyt &middot; college matching project by Sultan Orozbekov &middot; 2026<br>
+    <span>Example data: all colleges and students are invented.</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
