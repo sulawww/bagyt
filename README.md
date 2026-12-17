@@ -40,7 +40,7 @@ students (1) ----< applications >---- (1) colleges
 - `applications` connects students and colleges (many-to-many). One college only once per student (`unique (student_id, college_id)`).
 - Deleting a student also deletes their applications (`on delete cascade`).
 - The database also checks values (GPA 0-4, SAT 400-1600, status only Planned/Applied/Accepted/Rejected...), so bad data cannot get in even without the website.
-- Row Level Security is on. Visitors can read and add data, change only the status of an application, and cannot delete colleges.
+- Row Level Security is on, and the `anon` role only has the rights the site needs. Visitors can read and add data, change only the status of an application, and cannot delete colleges.
 
 Files: `sql/schema.sql` (tables and security) and `sql/seed.sql` (example data).
 
@@ -98,7 +98,8 @@ All 24 colleges and 6 students are **invented** (no real people, no real univers
 - Mistakes the AI made that we fixed while testing:
   - the `[hidden]` attribute did not hide the message banner because the CSS gave it `display: flex`, so an empty banner stayed on the screen;
   - one test expected the wrong order of colleges with the same score (they are sorted by name);
-  - on a phone the category badge and the Remove button were stretched across the whole row.
+  - on a phone the category badge and the Remove button were stretched across the whole row;
+  - the first `schema.sql` only used `grant`, but Supabase already gives the `anon` role all rights on new tables. We found it when deleting a college gave no error, and added `revoke all` before the grants. Now deleting a college or changing an application's category returns "permission denied".
 
 ## What I would improve
 
